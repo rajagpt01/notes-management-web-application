@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NOTES MANAGEMENT WEB APPLICATION</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            
+            /* --- CHANGED: Added a Gradient Background --- */
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            /* Ensures the background covers the whole screen even if empty */
+            min-height: 100vh; 
+            
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            /* --- CHANGED: Made text white to read better on color --- */
+            color: rgb(5, 1, 1);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        /* The box where we type new notes */
+        .input-container {
+            background: rgba(112, 186, 232, 0.95); /* Slightly transparent white */
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        textarea {
+            width: 90%;
+            height: 80px;
+            padding: 10px;
+            border: 1px solid #0911a2;
+            border-radius: 5px;
+            resize: none; 
+            font-family: inherit;
+        }
+
+        button#add-btn {
+            margin-top: 10px;
+            padding: 10px 20px;
+            background-color: #b77feb; 
+            color: rgb(187, 32, 32);
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        button#add-btn:hover {
+            background-color: #218838;
+        }
+
+        /* The area where the list of notes appears */
+        .notes-display {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 30px;
+            justify-content: center;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        /* Styling for an individual note card */
+        .note-card {
+            background: rgb(108, 183, 245);
+            width: 250px;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s; /* Added generic animation */
+        }
+
+        /* Added a hover effect to make cards pop */
+        .note-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .note-content {
+            margin-bottom: 15px;
+            white-space: pre-wrap; 
+            word-wrap: break-word;
+            color: #444;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .edit-btn {
+            background-color: #ffc107; 
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            color: #333;
+        }
+
+        .delete-btn {
+            background-color: #dc3545; 
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            color: white;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1><u>My Notes App</u></h1>
+
+    <div class="input-container">
+        <textarea id="note-text" placeholder="Type your note here..."></textarea>
+        <br>
+        <button id="add-btn" onclick="addNote()">Add Note</button>
+    </div>
+
+    <div class="notes-display" id="notes-list">
+    </div>
+
+    <script>
+        // We need a place to store our notes. 
+        // We check LocalStorage first so notes don't disappear on refresh.
+        let notesArray = JSON.parse(localStorage.getItem('myNotes')) || [];
+
+        // When the page loads, show the existing notes
+        displayNotes();
+
+        // FUNCTION: Add a new note
+        function addNote() {
+            // Get the value from the text box
+            const inputField = document.getElementById('note-text');
+            const noteContent = inputField.value;
+
+            // ERROR HANDLING: Check if empty
+            if (noteContent.trim() === "") {
+                alert("Warning: You cannot save an empty note!");
+                return; // Stop the function here
+            }
+
+            // Add the new note to our list
+            notesArray.push(noteContent);
+
+            // Save to storage and update the screen
+            saveToStorage();
+            displayNotes();
+
+            // Clear the text box for the next note
+            inputField.value = "";
+        }
+
+        // FUNCTION: Display (Render) the notes to the HTML
+        function displayNotes() {
+            const listContainer = document.getElementById('notes-list');
+            
+            // Clear current display so we don't have duplicates
+            listContainer.innerHTML = "";
+
+            // Loop through every note in our array
+            notesArray.forEach((note, index) => {
+                
+                // Create a HTML div for the card
+                const noteCard = document.createElement('div');
+                noteCard.classList.add('note-card');
+
+                // Fill the card with HTML (Content + Buttons)
+                noteCard.innerHTML = `
+                    <div class="note-content">${note}</div>
+                    <div class="action-buttons">
+                        <button class="edit-btn" onclick="editNote(${index})">Edit</button>
+                        <button class="delete-btn" onclick="deleteNote(${index})">Delete</button>
+                    </div>
+                `;
+
+                // Add the card to the container
+                listContainer.appendChild(noteCard);
+            });
+        }
+
+        // FUNCTION: Delete a note
+        function deleteNote(index) {
+            // Remove 1 item at the specific index
+            notesArray.splice(index, 1);
+            
+            saveToStorage();
+            displayNotes();
+        }
+
+        // FUNCTION: Edit a note
+        function editNote(index) {
+            // Get the current text
+            const currentText = notesArray[index];
+            
+            // Ask user for new text (Simple Prompt)
+            const newText = prompt("Edit your note:", currentText);
+
+            // If user didn't click cancel and text isn't empty
+            if (newText !== null && newText.trim() !== "") {
+                notesArray[index] = newText;
+                saveToStorage();
+                displayNotes();
+            }
+        }
+
+        // HELPER: Save to LocalStorage
+        function saveToStorage() {
+            localStorage.setItem('myNotes', JSON.stringify(notesArray));
+        }
+
+    </script>
+</body>
+</html>
